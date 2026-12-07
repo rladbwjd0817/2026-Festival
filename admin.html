@@ -92,12 +92,15 @@
   .mapsec .sh{font-weight:800; color:var(--velvet); margin-bottom:5px; font-size:12px; font-family:"Noto Serif KR",serif}
   .maprows{display:flex; flex-direction:column; gap:3px}
   .maprow{display:flex; gap:3px}
-  .mcell{width:42px; height:30px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; border:1px solid #e9dcbc; overflow:hidden; line-height:1.03; text-align:center; padding:1px}
+  .mcell{width:44px; height:33px; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; font-weight:800; border:1px solid #e9dcbc; overflow:hidden; line-height:1.05; text-align:center; padding:1px}
   .mcell.empty{background:#f5eeda; color:#c3b48f; font-weight:600}
   .mcell.gap{background:repeating-linear-gradient(45deg,#efe6d1,#efe6d1 4px,#e6d9bd 4px,#e6d9bd 8px); color:#a98f5e; font-size:8.5px; border-color:#ddcba0}
   .mcell.bk{color:#3a2a16; cursor:pointer; border-color:rgba(0,0,0,.14)}
   .mcell.bk:hover{outline:2px solid var(--velvet); outline-offset:-2px}
+  .mcell .mn{font-size:7.5px; font-weight:700; color:rgba(0,0,0,.5); line-height:1}
+  .mcell .mnm{font-size:10px; font-weight:800; line-height:1.05}
   .maphall.mini .mcell{width:15px; height:15px; font-size:0; border-radius:3px; padding:0}
+  .maphall.mini .mcell span{font-size:0}
   .maphint{color:var(--muted); font-size:11.5px; margin-top:8px; text-align:center}
 
   .seatinfo-bg{position:fixed; inset:0; background:rgba(20,10,6,.5); display:none; align-items:center; justify-content:center; z-index:60; padding:20px}
@@ -245,7 +248,7 @@ function renderSeatMap(){
         const label=isW?('♿'+v.slice(1)):v;
         if(REMOVED.has(id)){ cells+='<div class="mcell gap">비움</div>'; return; }
         const o=owners[id];
-        if(o){ cells+=`<div class="mcell bk" style="background:${classColor(o.cls)}" data-id="${id}" title="${(o.name||'')} (${o.cls||''})">${o.name||''}</div>`; }
+        if(o){ cells+=`<div class="mcell bk" style="background:${classColor(o.cls)}" data-id="${id}" title="${(o.name||'')} (${o.cls||''}) · ${label}"><span class="mn">${label}</span><span class="mnm">${o.name||''}</span></div>`; }
         else{ cells+=`<div class="mcell empty">${label}</div>`; }
       });
       rowsH+=`<div class="maprow">${cells}</div>`;
