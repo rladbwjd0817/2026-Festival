@@ -255,7 +255,7 @@
   <div id="gateBody">
     <div class="g-label">잠시만 기다려주세요…</div>
   </div>
-  <div class="g-note">예매 시작 시간에 맞춰 이 화면이 자동으로 열립니다.<br>열리지 않으면 새로고침 해주세요.</div>
+  <div class="g-note" id="gateNote">예매 시작 시간에 맞춰 이 화면이 자동으로 열립니다.<br>열리지 않으면 새로고침 해주세요.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -486,6 +486,7 @@ setInterval(syncBookings, 15000);
 
 /* ===== 오픈 게이트 ===== */
 let openAt=null, gateTimer=null;
+const CLOSED=true; // ★ 예매 마감: true면 화면에 '마감' 안내가 뜨고 예약이 막힙니다. (다시 열려면 false)
 function pad(n){ return String(n).padStart(2,'0'); }
 function fmtOpen(d){
   const days=['일','월','화','수','목','금','토'];
@@ -494,6 +495,7 @@ function fmtOpen(d){
 }
 function showGateBody(){
   const body=document.getElementById('gateBody');
+  if(CLOSED){ body.innerHTML=`<div class="g-label">예매가 <b>마감</b>되었습니다.<br>참여해 주셔서 감사합니다 🙏</div>`; const note=document.getElementById('gateNote'); if(note) note.style.display='none'; return; }
   if(!openAt){ body.innerHTML=`<div class="g-label">예매 오픈 일시는<br><b>추후 안내</b>됩니다.</div>`; return; }
   const diff=openAt-new Date();
   if(diff<=0){ return; }
@@ -503,10 +505,12 @@ function showGateBody(){
 }
 function tickGate(){
   const gate=document.getElementById('gate');
+  if(CLOSED){ gate.classList.remove('hidden'); showGateBody(); return; }
   if(openAt && new Date()>=openAt){ gate.classList.add('hidden'); clearInterval(gateTimer); gateTimer=null; return; }
   showGateBody();
 }
 async function loadConfig(){
+  if(CLOSED){ const gate=document.getElementById('gate'); gate.classList.remove('hidden'); if(!gateTimer) gateTimer=setInterval(tickGate,1000); tickGate(); return; }
   let ok=false;
   try{
     const { data } = await supa.from('app_config').select('open_at').eq('id',1).maybeSingle();
