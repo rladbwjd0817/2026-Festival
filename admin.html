@@ -99,6 +99,12 @@
   .mapbar{display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px}
   .mapbar .mbtn{border:1px solid var(--gold); background:var(--cream); border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; color:var(--ink); cursor:pointer}
   .mapbar .mbtn.on{background:linear-gradient(180deg,var(--velvet),var(--velvet-d)); color:#fff; border-color:var(--velvet-d)}
+  .mapsearch{display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin:2px 0 8px}
+  .mapsearch input{flex:1 1 240px; padding:9px 12px; border:1.5px solid var(--velvet); border-radius:10px; font-size:14px; background:#fff; color:var(--ink)}
+  .mapsearch .sbtn{border:1px solid var(--gold); background:var(--cream); border-radius:8px; padding:8px 11px; font-size:12px; font-weight:700; color:var(--ink); cursor:pointer}
+  .mapsearch .searchres{flex:1 1 100%; font-size:13px; color:var(--velvet); font-weight:700; line-height:1.7; margin-top:2px}
+  .mcell.hit{outline:3px solid #e11d1d; outline-offset:1px; box-shadow:0 0 0 4px rgba(225,29,29,.22); z-index:3; position:relative; animation:hitpulse 1.1s ease-in-out infinite}
+  @keyframes hitpulse{0%,100%{box-shadow:0 0 0 4px rgba(225,29,29,.22)} 50%{box-shadow:0 0 0 8px rgba(225,29,29,.05)}}
   .maplegend{display:flex; gap:9px; flex-wrap:wrap; margin:2px 0 10px}
   .lgchip{display:flex; align-items:center; gap:4px; font-size:11px; color:#e0cfa8}
   .lgchip i{width:12px; height:12px; border-radius:3px; display:inline-block; border:1px solid rgba(0,0,0,.15)}
@@ -169,6 +175,11 @@
       <button class="mbtn" id="mapSave" style="margin-left:auto;background:linear-gradient(180deg,#2f7a43,#246034);color:#fff;border-color:#1e5029">🖼️ 이미지 저장</button>
     </div>
     <div class="maplegend" id="mapLegend"></div>
+    <div class="mapsearch">
+      <input id="seatSearch" type="search" placeholder="🔎 아이 이름으로 자리 찾기 (예: 김하늘)" autocomplete="off">
+      <button class="sbtn" id="seatSearchClear">지우기</button>
+      <div class="searchres" id="searchRes"></div>
+    </div>
     <div class="mapwrap"><div id="seatMap"></div></div>
     <div class="maphint">↔ 좌우로 밀어서 보세요 · 칸 색 = 반, 글자 = 아이 이름 · 좌석을 누르면 상세·취소</div>
 
@@ -319,6 +330,25 @@ function renderSeatMap(){
   const host=document.getElementById('seatMap'); if(!host) return;
   host.innerHTML=hallHTML(mapMode==='mini');
   host.querySelectorAll('.mcell.bk').forEach(el=>el.onclick=()=>showSeatInfo(el.dataset.id));
+  const sb=document.getElementById('seatSearch');
+  if(sb && sb.value.trim()) doSeatSearch(false);  // 재렌더 후 하이라이트 유지(스크롤 X)
+}
+function clearSeatHits(){ document.querySelectorAll('#seatMap .mcell.hit').forEach(e=>e.classList.remove('hit')); }
+function doSeatSearch(scroll=true){
+  const sb=document.getElementById('seatSearch'); const res=document.getElementById('searchRes');
+  if(!sb||!res) return;
+  const q=(sb.value||'').trim();
+  clearSeatHits();
+  if(!q){ res.textContent=''; return; }
+  const found=[], seen=new Set();
+  rows.forEach(r=>{ if((r.name||'').includes(q)){ const k=(r.name||'')+'|'+(r.class||''); if(!seen.has(k)){ seen.add(k); found.push({name:r.name,cls:r.class,seats:seatsOf(r),via:null}); } } });
+  sibs.forEach(f=>(f.members||[]).forEach(m=>{ if((m.name||'').includes(q)){ const k=m.name+'|'+m.class; if(seen.has(k)) return; const bk=sibBookerFor(m.name,m.class); if(bk){ seen.add(k); found.push({name:m.name,cls:m.class,seats:seatsOf(bk),via:bk.name}); } } }));
+  if(!found.length){ res.innerHTML=`<span style="color:#b23b3b">‘${q}’ 예약을 찾지 못했어요. (아직 예약 안 했거나 이름을 확인해주세요)</span>`; return; }
+  const hitIds=new Set(); found.forEach(o=>o.seats.forEach(id=>hitIds.add(id)));
+  let first=null;
+  document.querySelectorAll('#seatMap .mcell.bk').forEach(el=>{ if(hitIds.has(el.dataset.id)){ el.classList.add('hit'); if(!first) first=el; } });
+  if(scroll && first) first.scrollIntoView({behavior:'smooth', block:'center', inline:'center'});
+  res.innerHTML=found.map(o=>`✅ <b>${o.name}</b>(${shortCls(o.cls)}) · ${o.seats.map(fmtSeat).join(', ')}`+(o.via?` <span style="font-weight:600;opacity:.75">(형제 ${o.via} 이름으로 예약)</span>`:'')).join('<br>');
 }
 async function saveMapImage(){
   if(typeof html2canvas!=='function'){ alert('이미지 기능을 불러오지 못했어요. 새로고침 후 다시 시도해주세요.'); return; }
@@ -583,6 +613,9 @@ document.getElementById('sortMode').onchange=e=>{ sortMode=e.target.value; rende
 document.getElementById('mapName').onclick=()=>{ mapMode='name'; document.getElementById('mapName').classList.add('on'); document.getElementById('mapMini').classList.remove('on'); renderSeatMap(); };
 document.getElementById('mapMini').onclick=()=>{ mapMode='mini'; document.getElementById('mapMini').classList.add('on'); document.getElementById('mapName').classList.remove('on'); renderSeatMap(); };
 document.getElementById('mapSave').onclick=saveMapImage;
+document.getElementById('seatSearch').oninput=()=>doSeatSearch(true);
+document.getElementById('seatSearch').onkeydown=(e)=>{ if(e.key==='Enter') doSeatSearch(true); };
+document.getElementById('seatSearchClear').onclick=()=>{ const sb=document.getElementById('seatSearch'); sb.value=''; doSeatSearch(true); sb.focus(); };
 document.getElementById('seatInfoBg').onclick=e=>{ if(e.target.id==='seatInfoBg') closeSeatInfo(); };
 
 (function(){ try{ const saved=sessionStorage.getItem(PW_KEY); if(saved){ document.getElementById('pw').value=saved; login(); } }catch(e){} })();
