@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<title>제5회 뜰안애 Festival 예약 조회</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#fbf4e2; --cream2:#fff9ee; --ink:#49351f; --muted:#9c8a6c; --line:#e6d6b0;
+    --gold:#c6a052; --gold-d:#a67f35; --gold-l:#ecd38f;
+    --velvet:#9a2f2c; --velvet-d:#6e1f1f;
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",'Apple SD Gothic Neo',sans-serif;
+       color:var(--ink); -webkit-text-size-adjust:100%;
+       background:#241510;
+       background-image:radial-gradient(85% 50% at 50% -4%, rgba(255,214,140,.22), rgba(255,214,140,0) 60%),
+                        linear-gradient(180deg,#3c251c 0%,#241510 58%,#1b100c 100%);
+       background-attachment:fixed; min-height:100vh;}
+  .serif{font-family:"Noto Serif KR",serif;}
+
+  .valance{height:26px; background:linear-gradient(180deg,#a8322f,#7a2222); position:relative; z-index:6;}
+  .valance::before{content:""; position:absolute; left:0; right:0; top:24px; height:2px; z-index:7;
+    background:linear-gradient(90deg,#a67f35,#ecd38f,#a67f35);}
+  .valance::after{content:""; position:absolute; left:0; right:0; top:26px; height:14px;
+    background:radial-gradient(circle at 11px -3px,#7a2222 11px,transparent 12px) repeat-x; background-size:22px 14px;}
+
+  header{text-align:center; padding:26px 16px 10px;}
+  header .title{font-family:"Noto Serif KR",serif; font-weight:900; font-size:25px; line-height:1.15; letter-spacing:1px;
+    background:linear-gradient(180deg,#f8e7ac 0%,#dcb75a 50%,#a9801f 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 12px rgba(0,0,0,.35);}
+  header .title .ord{display:block; font-size:14px; letter-spacing:3px; margin-bottom:3px;}
+  header .sub{color:#e7d6b8; opacity:.85; font-size:13px; margin-top:8px;}
+
+  .wrap{max-width:460px; margin:0 auto; padding:16px;}
+  .card{background:var(--cream); border:1px solid var(--line); border-radius:18px; padding:22px 18px;
+    box-shadow:0 14px 40px rgba(0,0,0,.35);}
+  .card h2{font-family:"Noto Serif KR",serif; font-size:19px; margin:0 0 4px; color:var(--velvet-d); text-align:center;}
+  .card .desc{font-size:13px; color:var(--muted); text-align:center; margin-bottom:18px; line-height:1.6;}
+
+  label{display:block; font-size:13px; font-weight:700; color:var(--ink); margin:14px 0 6px;}
+  input,select{width:100%; padding:14px; font-size:16px; border:1.5px solid var(--line); border-radius:12px;
+    background:var(--cream2); color:var(--ink); font-family:inherit;}
+  input:focus,select:focus{outline:none; border-color:var(--gold);}
+  .hint{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5;}
+
+  .btn{width:100%; margin-top:20px; padding:16px; font-size:16px; font-weight:800; border:none; border-radius:13px;
+    background:linear-gradient(180deg,#a3312f,#7e2220); color:#fff; cursor:pointer; font-family:inherit;
+    box-shadow:0 6px 16px rgba(122,34,32,.4);}
+  .btn:disabled{opacity:.6; cursor:default;}
+
+  .result{margin-top:18px;}
+  .rbox{background:var(--cream2); border:1.5px solid var(--line); border-radius:14px; padding:18px 16px; text-align:center;
+    font-size:15px; color:var(--ink); line-height:1.6;}
+  .rbox.ok{border-color:var(--gold); background:linear-gradient(180deg,#fff9ee,#fdf3dc);}
+  .rbox .seats{margin-top:10px; font-family:"Noto Serif KR",serif; font-weight:800; font-size:20px; color:var(--velvet);}
+  .rbox .nm{font-weight:800; color:var(--velvet-d);}
+  .rbox.none{color:var(--muted);}
+
+  .foot{text-align:center; color:#cbb892; opacity:.7; font-size:12px; margin:22px 0 30px; line-height:1.7;}
+
+  .toast{position:fixed; left:50%; bottom:30px; transform:translateX(-50%) translateY(20px);
+    background:rgba(40,20,12,.95); color:#fff; padding:12px 20px; border-radius:30px; font-size:14px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:50; max-width:90%;}
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="valance"></div>
+<header>
+  <div class="title serif"><span class="ord">제 5 회</span>뜰안애 FESTIVAL</div>
+  <div class="sub">🎫 예약 조회</div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>내 예약 확인하기</h2>
+    <div class="desc">예약하신 <b>아이 이름</b>과 <b>반</b>을 입력하면<br>예약된 좌석을 확인할 수 있어요.</div>
+
+    <label>아이 이름</label>
+    <input id="name" type="text" placeholder="예: 김뜰안" autocomplete="off">
+    <div class="hint">※ 예약할 때 입력한 이름 그대로 넣어주세요.</div>
+
+    <label>반</label>
+    <select id="cls">
+      <option value="">반을 선택하세요</option>
+      <option>봄맞이반</option><option>사랑초반</option><option>설유화반</option>
+      <option>곰딸기반</option><option>해란초반</option><option>갯버들반</option><option>갯완두반</option>
+    </select>
+
+    <button class="btn" id="btn">🔎 예약 조회</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="foot">
+    형제·자매는 첫째 아이 이름으로 함께 예약된 경우가 많아요.<br>
+    조회가 안 되면 담당 선생님께 문의해주세요.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = "https://whsptyyzqszsqchtsejy.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_cI5aQY5Y_mG6DcIbAKoIkQ_NUbOpR7h";
+  const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let toastT=null;
+  function toast(msg){
+    const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+    clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2600);
+  }
+  function fmtSeatId(id){ const m=id.match(/^(.+)-(W?)(\d+)$/); return m ? m[1]+' '+(m[2]?'휠체어':'')+m[3] : id; }
+
+  async function lookup(){
+    const name=document.getElementById('name').value.trim();
+    const cls=document.getElementById('cls').value;
+    const box=document.getElementById('result');
+    if(!name){ toast('아이 이름을 입력하세요'); return; }
+    if(!cls){ toast('반을 선택하세요'); return; }
+    const btn=document.getElementById('btn'); btn.disabled=true; btn.textContent='조회 중…'; box.innerHTML='';
+    try{
+      const { data, error } = await supa.rpc('find_booking',{ p_name:name, p_class:cls });
+      if(error) throw error;
+      if(!data || !data.ok){
+        box.innerHTML='<div class="rbox none">'+((data&&data.message)||name+' ('+cls+') 이름으로 예약된 내역이 없어요.')+'</div>';
+      }else{
+        box.innerHTML='<div class="rbox ok"><span class="nm">'+name+' ('+cls+')</span> 님의 예약 좌석'
+          +'<div class="seats">'+data.seats.map(fmtSeatId).join(', ')+'</div></div>';
+      }
+    }catch(e){ console.error(e); toast('조회 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.'); }
+    finally{ btn.disabled=false; btn.textContent='🔎 예약 조회'; }
+  }
+
+  document.getElementById('btn').onclick=lookup;
+  document.getElementById('name').addEventListener('keydown',e=>{ if(e.key==='Enter') lookup(); });
+</script>
+</body>
+</html>
