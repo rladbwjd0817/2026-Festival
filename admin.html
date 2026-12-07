@@ -147,6 +147,7 @@
     <div class="mapbar">
       <button class="mbtn on" id="mapName">이름 보기</button>
       <button class="mbtn" id="mapMini">전체 보기(색만)</button>
+      <button class="mbtn" id="mapSave" style="margin-left:auto;background:linear-gradient(180deg,#2f7a43,#246034);color:#fff;border-color:#1e5029">🖼️ 이미지 저장</button>
     </div>
     <div class="maplegend" id="mapLegend"></div>
     <div class="mapwrap"><div id="seatMap"></div></div>
@@ -180,6 +181,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 const SUPABASE_URL = "https://whsptyyzqszsqchtsejy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_cI5aQY5Y_mG6DcIbAKoIkQ_NUbOpR7h";
@@ -235,8 +237,7 @@ function renderLegend(){
     +`<span class="lgchip"><i style="background:#f5eeda"></i>빈자리</span>`
     +`<span class="lgchip"><i style="background:repeating-linear-gradient(45deg,#efe6d1,#efe6d1 3px,#e6d9bd 3px,#e6d9bd 6px)"></i>비움</span>`;
 }
-function renderSeatMap(){
-  const host=document.getElementById('seatMap'); if(!host) return;
+function hallHTML(mini){
   const owners=buildOwners();
   const secHtml=(sec)=>{
     const def=SECTIONS[sec]; let rowsH='';
@@ -255,12 +256,37 @@ function renderSeatMap(){
     });
     return `<div class="mapsec"><div class="sh">${sec}</div><div class="maprows">${rowsH}</div></div>`;
   };
-  host.innerHTML=`<div class="maphall${mapMode==='mini'?' mini':''}">
+  return `<div class="maphall${mini?' mini':''}">
       <div class="mapstage">무 대 · STAGE</div>
       <div class="mapblock">${FRONT.map(secHtml).join('')}</div>
       <div class="mapblock">${BACK.map(secHtml).join('')}</div>
     </div>`;
+}
+function renderSeatMap(){
+  const host=document.getElementById('seatMap'); if(!host) return;
+  host.innerHTML=hallHTML(mapMode==='mini');
   host.querySelectorAll('.mcell.bk').forEach(el=>el.onclick=()=>showSeatInfo(el.dataset.id));
+}
+async function saveMapImage(){
+  if(typeof html2canvas!=='function'){ alert('이미지 기능을 불러오지 못했어요. 새로고침 후 다시 시도해주세요.'); return; }
+  const btn=document.getElementById('mapSave'); const prev=btn?btn.textContent:'';
+  if(btn){ btn.disabled=true; btn.textContent='만드는 중…'; }
+  const exp=document.createElement('div');
+  exp.style.cssText='position:fixed; left:-99999px; top:0; background:#fff; padding:30px; display:inline-block';
+  exp.innerHTML=
+    '<div style="text-align:center; font-family:\'Noto Serif KR\',serif; font-weight:900; font-size:24px; color:#6e1f1f; margin-bottom:5px">제5회 뜰안애 Festival 좌석 배치도</div>'+
+    '<div style="text-align:center; font-size:13px; color:#7a6b4e; margin-bottom:16px">2026. 12. 11.(금) 오후 6시 · 울산 북구문화예술회관</div>'+
+    '<div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-bottom:16px">'+document.getElementById('mapLegend').innerHTML+'</div>'+
+    hallHTML(false);
+  document.body.appendChild(exp);
+  exp.querySelectorAll('.lgchip').forEach(c=>c.style.color='#333');
+  try{
+    const canvas=await html2canvas(exp, { backgroundColor:'#ffffff', scale:2 });
+    const a=document.createElement('a');
+    a.href=canvas.toDataURL('image/png'); a.download='뜰안애Festival_좌석배치도.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ console.error(e); alert('이미지 저장 중 오류가 발생했어요.'); }
+  finally{ document.body.removeChild(exp); if(btn){ btn.disabled=false; btn.textContent=prev||'🖼️ 이미지 저장'; } }
 }
 function showSeatInfo(id){
   const owners=buildOwners(); const o=owners[id]; if(!o) return;
@@ -456,6 +482,7 @@ document.getElementById('classFilter').onchange=e=>{ classFilter=e.target.value;
 document.getElementById('sortMode').onchange=e=>{ sortMode=e.target.value; render(); };
 document.getElementById('mapName').onclick=()=>{ mapMode='name'; document.getElementById('mapName').classList.add('on'); document.getElementById('mapMini').classList.remove('on'); renderSeatMap(); };
 document.getElementById('mapMini').onclick=()=>{ mapMode='mini'; document.getElementById('mapMini').classList.add('on'); document.getElementById('mapName').classList.remove('on'); renderSeatMap(); };
+document.getElementById('mapSave').onclick=saveMapImage;
 document.getElementById('seatInfoBg').onclick=e=>{ if(e.target.id==='seatInfoBg') closeSeatInfo(); };
 
 (function(){ try{ const saved=sessionStorage.getItem(PW_KEY); if(saved){ document.getElementById('pw').value=saved; login(); } }catch(e){} })();
