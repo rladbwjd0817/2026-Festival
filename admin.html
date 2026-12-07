@@ -75,6 +75,8 @@
   .ubrow .names{margin-top:4px; color:var(--velvet); font-weight:700; line-height:1.65}
   .ubrow.done{opacity:.72}
   .ubrow.done .names{color:#2f7a43}
+  .covnote{margin-top:5px; font-size:11.5px; font-weight:700; color:#2f7a43; line-height:1.6}
+  .covnote .cv{font-weight:600; opacity:.8}
   .ubhint{color:var(--muted); font-size:12.5px; padding:6px 2px}
 
   /* 형제·쌍둥이 패널 */
@@ -210,7 +212,7 @@ const shortCls=(c)=>(c||'').replace(/반$/,'');
 function buildSibIdx(){ sibIdx={}; sibs.forEach(f=>(f.members||[]).forEach(m=>{ sibIdx[m.name+'|'+m.class]={fam:f.fam,kind:f.kind,members:f.members}; })); }
 async function fetchSiblings(){
   try{ const { data, error } = await supa.rpc('admin_siblings',{ p_pw: pw });
-    if(!error && data && data.ok){ sibs=data.rows||[]; buildSibIdx(); renderSiblings(); render(); }
+    if(!error && data && data.ok){ sibs=data.rows||[]; buildSibIdx(); renderSiblings(); renderUnbooked(); render(); }
   }catch(e){ console.error(e); }
 }
 function sibNote(r){
@@ -382,17 +384,39 @@ async function fetchClassStatus(){
     else if(el){ el.innerHTML='<div class="ubhint">명단 현황을 불러오지 못했어요.</div>'; }
   }catch(e){ console.error(e); if(el) el.innerHTML='<div class="ubhint">명단 현황을 불러오지 못했어요. (반별 현황 SQL을 먼저 실행했는지 확인해주세요)</div>'; }
 }
+// 미예약 아이의 형제/쌍둥이 중 이미 예약한 사람(=같은 가정 예약) 찾기
+function sibBookerFor(name, cls){
+  const f=sibIdx[name+'|'+cls]; if(!f) return null;
+  for(const m of (f.members||[])){
+    const r=rows.find(x=>x.name===m.name && x.class===m.class);
+    if(r) return r;
+  }
+  return null;
+}
 function renderUnbooked(){
   const el=document.getElementById('unbookedPanel'); if(!el) return;
-  if(!classStatus.length){ el.innerHTML='<div class="ubhint">명단이 비어있어요.</div>'; return; }
+  if(!classStatus.length){ return; }  // 아직 로딩 전이면 기존 안내 유지
   const order=[...CLASSES, ...classStatus.map(s=>s.class).filter(c=>!CLASSES.includes(c))];
   let html='';
   order.forEach(c=>{
     const s=statusOf(c); if(!s) return;
-    const un=s.unbooked||[]; const done=un.length===0;
+    const un=s.unbooked||[];
+    const covered=[], realUn=[];
+    un.forEach(nm=>{ const bk=sibBookerFor(nm, c); if(bk) covered.push({nm, bk}); else realUn.push(nm); });
+    const done=realUn.length===0;
+    const adjBooked=(s.booked||0)+covered.length;
+    const body=done
+      ? ('✅ 전원 예약 완료'+(covered.length?' <span style="font-weight:600;opacity:.7">(형제 포함)</span>':''))
+      : ('아직 '+realUn.length+'명 · '+realUn.join(', '));
+    let cov='';
+    if(covered.length){
+      cov='<div class="covnote">👨‍👩‍👧 형제와 함께 예약됨 · '
+        + covered.map(o=>`${o.nm}<span class="cv">→ ${o.bk.name} (${seatsOf(o.bk).map(fmtSeat).join(', ')})</span>`).join(' / ')
+        + '</div>';
+    }
     html+=`<div class="ubrow${done?' done':''}">`
-      +`<span class="uc">${c}</span><span class="uct">예약 ${s.booked}/${s.enrolled}명</span>`
-      +`<div class="names">${done?'✅ 전원 예약 완료':('아직 '+un.length+'명 · '+un.join(', '))}</div>`
+      +`<span class="uc">${c}</span><span class="uct">예약 ${adjBooked}/${s.enrolled}명</span>`
+      +`<div class="names">${body}</div>${cov}`
       +`</div>`;
   });
   el.innerHTML=html||'<div class="ubhint">명단이 비어있어요.</div>';
