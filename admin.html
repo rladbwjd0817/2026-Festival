@@ -43,6 +43,11 @@
   .cscard .sub{font-size:10.5px; color:var(--muted)}
   .cscard.on{background:linear-gradient(180deg,var(--velvet),var(--velvet-d)); border-color:var(--velvet-d)}
   .cscard.on .cn, .cscard.on b, .cscard.on .sub{color:#fff}
+  .cscard .den{font-size:11px; opacity:.6; font-weight:600}
+  .cscard.done{background:#e8f5e4; border-color:#8fcf8a}
+  .cscard.done b{color:#2f7a43}
+  .cscard.done.on{background:linear-gradient(180deg,#2f7a43,#246034); border-color:#1e5029}
+  .cscard.done.on b, .cscard.done.on .cn, .cscard.done.on .sub{color:#fff}
 
   .bar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:14px 0 10px}
   .ctrls{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
@@ -463,15 +468,25 @@ function render(){
   const byClass={};
   CLASSES.forEach(c=>byClass[c]={fam:0,seat:0});
   rows.forEach(r=>{ const c=r.class; if(!byClass[c]) byClass[c]={fam:0,seat:0}; byClass[c].fam++; byClass[c].seat+=seatsOf(r).length; });
+  // 반별 원아 예약(형제 포함) 계산
+  const reservedKidsOf=(c)=>{ const st=statusOf(c); if(!st) return null;
+    const covered=(st.unbooked||[]).filter(nm=>sibBookerFor(nm, c)).length;
+    return {res:(st.booked||0)+covered, enr:st.enrolled||0}; };
   const csWrap=document.getElementById('classStats'); csWrap.innerHTML='';
-  const allCard=document.createElement('div'); allCard.className='cscard'+(classFilter===''?' on':'');
-  allCard.innerHTML=`<div class="cn">전체</div><b>${famCount}</b><div class="sub">가정 · ${seatCount}석</div>`;
+  const tEnr=classStatus.reduce((n,s)=>n+(s.enrolled||0),0);
+  let tRes=0; if(tEnr) classStatus.forEach(s=>{ tRes+=(s.booked||0)+((s.unbooked||[]).filter(nm=>sibBookerFor(nm,s.class)).length); });
+  const allDone=tEnr>0 && tRes>=tEnr;
+  const allCard=document.createElement('div'); allCard.className='cscard'+(classFilter===''?' on':'')+(allDone?' done':'');
+  const allNum=tEnr? `${tRes}<span class="den">/${tEnr}</span>` : `${famCount}`;
+  allCard.innerHTML=`<div class="cn">전체${allDone?' ✅':''}</div><b>${allNum}</b><div class="sub">${famCount}가정 · ${seatCount}석</div>`;
   allCard.onclick=()=>{ classFilter=''; document.getElementById('classFilter').value=''; render(); };
   csWrap.appendChild(allCard);
   Object.keys(byClass).forEach(c=>{
-    const d=document.createElement('div'); d.className='cscard'+(classFilter===c?' on':'');
-    const st=statusOf(c); const denom=st?`<span style="font-size:11px;opacity:.6">/${st.enrolled}</span>`:'';
-    d.innerHTML=`<div class="cn">${c}</div><b>${byClass[c].fam}${denom}</b><div class="sub">가정 · ${byClass[c].seat}석</div>`;
+    const k=reservedKidsOf(c);
+    const done=k && k.enr>0 && k.res>=k.enr;
+    const d=document.createElement('div'); d.className='cscard'+(classFilter===c?' on':'')+(done?' done':'');
+    const num=k? `${k.res}<span class="den">/${k.enr}</span>` : `${byClass[c].fam}`;
+    d.innerHTML=`<div class="cn">${c}${done?' ✅':''}</div><b>${num}</b><div class="sub">${byClass[c].fam}가정 · ${byClass[c].seat}석</div>`;
     d.onclick=()=>{ classFilter=c; document.getElementById('classFilter').value=c; render(); };
     csWrap.appendChild(d);
   });
