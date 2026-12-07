@@ -495,7 +495,7 @@ function fmtOpen(d){
 }
 function showGateBody(){
   const body=document.getElementById('gateBody');
-  if(CLOSED){ body.innerHTML=`<div class="g-label">참여해 주셔서 감사합니다 🙏<br>이제 예매가 <b>마감</b>되었습니다.</div>`; const note=document.getElementById('gateNote'); if(note) note.style.display='none'; return; }
+  if(CLOSED){ body.innerHTML=`<div class="g-label">이제 예매가 <b>마감</b>되었습니다.<br>참여해 주셔서 감사합니다 🙏</div>`; const note=document.getElementById('gateNote'); if(note) note.style.display='none'; return; }
   if(!openAt){ body.innerHTML=`<div class="g-label">예매 오픈 일시는<br><b>추후 안내</b>됩니다.</div>`; return; }
   const diff=openAt-new Date();
   if(diff<=0){ return; }
