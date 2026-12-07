@@ -77,6 +77,17 @@
   .ubrow.done .names{color:#2f7a43}
   .ubhint{color:var(--muted); font-size:12.5px; padding:6px 2px}
 
+  /* 형제·쌍둥이 패널 */
+  .sibsum{font-size:12.5px; color:var(--muted); margin:0 2px 2px}
+  .sibsum b{color:#2f7a43}
+  .sibrow{display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--cream); border:1px solid var(--gold); border-radius:12px; padding:9px 13px; font-size:13px}
+  .sibrow .sk{flex:0 0 auto; font-size:11px; font-weight:800; color:#fff; background:var(--velvet); border-radius:999px; padding:2px 9px}
+  .sibrow .snames{flex:1 1 180px; font-weight:800; color:var(--ink)}
+  .sibrow .sstat{flex:0 0 auto; font-size:12.5px; font-weight:700; color:#2f7a43}
+  .sibrow .sstat.no{color:#b23b3b}
+  .sibrow.done{opacity:.9}
+  .sibnote{margin-top:3px; font-size:11px; font-weight:700; color:#2f7a43; line-height:1.5}
+
   /* 좌석 배치도 (예약자 보기) */
   .mapbar{display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px}
   .mapbar .mbtn{border:1px solid var(--gold); background:var(--cream); border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; color:var(--ink); cursor:pointer}
@@ -156,6 +167,9 @@
     <div class="section-title">🔔 아직 예약 안 한 아이 <span style="font-weight:400;opacity:.7">(명단 대조 · 독촉용)</span></div>
     <div class="unbooked" id="unbookedPanel"><div class="ubhint">명단을 불러오는 중…</div></div>
 
+    <div class="section-title">👨‍👩‍👧‍👦 형제·쌍둥이 가정 <span style="font-weight:400;opacity:.7">(한 가정은 한 아이 이름으로 함께 예약)</span></div>
+    <div class="unbooked" id="sibPanel"><div class="ubhint">형제·쌍둥이 명단을 불러오는 중…</div></div>
+
     <div class="bar">
       <div class="ctrls">
         <select id="classFilter"></select>
@@ -191,6 +205,37 @@ const CLASSES = ["봄맞이반","사랑초반","설유화반","곰딸기반","�
 const TOTAL_SEATS = 450; // 일반 438 + 휠체어 12
 
 let rows=[], pw="", sortMode="class", classFilter="", classStatus=[];
+let sibs=[], sibIdx={};
+const shortCls=(c)=>(c||'').replace(/반$/,'');
+function buildSibIdx(){ sibIdx={}; sibs.forEach(f=>(f.members||[]).forEach(m=>{ sibIdx[m.name+'|'+m.class]={fam:f.fam,kind:f.kind,members:f.members}; })); }
+async function fetchSiblings(){
+  try{ const { data, error } = await supa.rpc('admin_siblings',{ p_pw: pw });
+    if(!error && data && data.ok){ sibs=data.rows||[]; buildSibIdx(); renderSiblings(); render(); }
+  }catch(e){ console.error(e); }
+}
+function sibNote(r){
+  const f=sibIdx[(r.name||'')+'|'+(r.class||'')]; if(!f) return '';
+  const others=(f.members||[]).filter(m=>!(m.name===r.name && m.class===r.class));
+  if(!others.length) return '';
+  return `<div class="sibnote">👨‍👩‍👧 ${f.kind} · ${others.map(m=>m.name+'('+shortCls(m.class)+')').join('·')} 함께</div>`;
+}
+function renderSiblings(){
+  const el=document.getElementById('sibPanel'); if(!el || !sibs.length) return;
+  const booked={}; rows.forEach(r=>{ booked[(r.name||'')+'|'+(r.class||'')]=r; });
+  let done=0, html='';
+  sibs.forEach(f=>{
+    let bk=null; (f.members||[]).forEach(m=>{ if(booked[m.name+'|'+m.class]) bk=booked[m.name+'|'+m.class]; });
+    const names=(f.members||[]).map(m=>m.name+'('+shortCls(m.class)+')').join(' · ');
+    if(bk){ done++;
+      html+=`<div class="sibrow done"><span class="sk">${f.kind}</span><span class="snames">${names}</span>`
+        +`<div class="sstat">✅ <b>${bk.name}</b> 이름으로 예약 · ${seatsOf(bk).length}석</div></div>`;
+    }else{
+      html+=`<div class="sibrow"><span class="sk">${f.kind}</span><span class="snames">${names}</span>`
+        +`<div class="sstat no">❌ 미예약</div></div>`;
+    }
+  });
+  el.innerHTML=`<div class="sibsum">${sibs.length}가정 중 <b>${done}가정</b> 예약완료</div>`+html;
+}
 
 function fmtSeat(id){ const m=id.match(/^(.+)-(W?)(\d+)$/); return m ? m[1]+' '+(m[2]?'휠체어':'')+m[3] : id; }
 function fmtTime(s){ const d=new Date(s); const p=n=>String(n).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -317,13 +362,13 @@ async function login(){
     rows=data.rows||[];
     document.getElementById('login').style.display='none';
     document.getElementById('dash').style.display='block';
-    buildFilter(); render(); fetchClassStatus();
+    buildFilter(); render(); fetchClassStatus(); fetchSiblings();
   }catch(e){ console.error(e); err.textContent='오류가 발생했어요. 다시 시도해주세요.'; }
   finally{ btn.disabled=false; btn.textContent='확인'; }
 }
 async function reload(){
   try{ const { data, error } = await supa.rpc('admin_bookings',{ p_pw: pw });
-    if(error) throw error; if(data.ok){ rows=data.rows||[]; render(); } }catch(e){ console.error(e); }
+    if(error) throw error; if(data.ok){ rows=data.rows||[]; render(); renderSiblings(); } }catch(e){ console.error(e); }
   fetchClassStatus();
 }
 
@@ -392,7 +437,7 @@ function render(){
   });
 
   // 좌석 배치도 (예약자)
-  renderLegend(); renderSeatMap();
+  renderLegend(); renderSeatMap(); renderSiblings();
 
   // 목록 (필터 + 정렬)
   let list=classFilter? rows.filter(r=>r.class===classFilter) : rows.slice();
@@ -401,7 +446,7 @@ function render(){
 
   const rowHtml=(r)=>`<tr>
     <td class="pk"><input type="checkbox" class="pick" data-g="${r.group_id}"></td>
-    <td>${r.class||''}</td><td><b>${r.name||''}</b></td>
+    <td>${r.class||''}</td><td><b>${r.name||''}</b>${sibNote(r)}</td>
     <td class="cnt"><b>${seatsOf(r).length}</b>석</td>
     <td class="seats">${seatsOf(r).map(fmtSeat).join(', ')}</td>
     <td>${fmtTime(r.at)}</td>
