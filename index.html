@@ -486,7 +486,7 @@ setInterval(syncBookings, 15000);
 
 /* ===== 오픈 게이트 ===== */
 let openAt=null, gateTimer=null;
-const CLOSED=true; // ★ 예매 마감: true면 화면에 '마감' 안내가 뜨고 예약이 막힙니다. (다시 열려면 false)
+const CLOSED=false; // ★ 예매 마감: true면 화면에 '마감' 안내가 뜨고 예약이 막힙니다. (다시 열려면 false)
 function pad(n){ return String(n).padStart(2,'0'); }
 function fmtOpen(d){
   const days=['일','월','화','수','목','금','토'];
